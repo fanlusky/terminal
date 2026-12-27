@@ -79,6 +79,8 @@ namespace Microsoft::Console::Render
         void SetFrameColorChangedCallback(std::function<void()> pfn);
         void SetRendererEnteredErrorStateCallback(std::function<void()> pfn);
 
+        void UpdateComposition(std::wstring_view committed, Composition active);
+
         void UpdateHyperlinkHoveredId(uint16_t id) noexcept;
         void UpdateLastHoveredInterval(const std::optional<interval_tree::IntervalTree<til::point, size_t>::interval>& newInterval);
 
@@ -139,6 +141,8 @@ namespace Microsoft::Console::Render
         bool _isInHoveredInterval(til::point coordTarget) const noexcept;
         void _updateCursorInfo();
         void _invalidateCurrentCursor() const;
+        void _releaseCommittedComposition();
+        void _releaseCommittedCompositionIfEchoed();
         void _invalidateOldComposition();
         void _prepareNewComposition();
         [[nodiscard]] HRESULT _PrepareRenderInfo(_In_ IRenderEngine* const pEngine);
@@ -179,6 +183,9 @@ namespace Microsoft::Console::Render
 
         Microsoft::Console::Types::Viewport _viewport;
         std::optional<CompositionCache> _compositionCache;
+        TimerHandle _committedCompositionTimeout;
+        const TextBuffer* _committedCompositionBuffer = nullptr; // Only used for comparisons. Never dereferenced.
+        til::point _committedCompositionCursor;
         std::vector<Cluster> _clusterBuffer;
         std::function<void()> _pfnBackgroundColorChanged;
         std::function<void()> _pfnFrameColorChanged;

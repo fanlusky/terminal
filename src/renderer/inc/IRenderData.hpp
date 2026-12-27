@@ -25,6 +25,9 @@ namespace Microsoft::Console::Render
         std::wstring text;
         til::small_vector<CompositionRange, 2> attributes;
         size_t cursorPos = 0;
+        // The number of chars at the start of .text (and covered by the first .attributes entry), which the IME
+        // has already committed, but which the application hasn't echoed back yet. See Renderer::UpdateComposition().
+        size_t committedLen = 0;
     };
 
     // Technically this entire block of definitions is specific to the Renderer class,

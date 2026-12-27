@@ -19,6 +19,8 @@ static constexpr DWORD renderBackoffBaseTimeMilliseconds = 100;
 // The cursor stops blinking if there was no input or output for this long.
 // It saves power, since an idle terminal would otherwise render a frame every blink.
 static constexpr TimerDuration cursorBlinkTimeout = std::chrono::seconds(15);
+// How long we'll wait for the application to echo text committed by an IME, before we stop drawing it ourselves.
+static constexpr TimerDuration committedCompositionTimeout = std::chrono::milliseconds(150);
 
 // Routine Description:
 // - Creates a new renderer controller for a console.
@@ -40,6 +42,9 @@ Renderer::Renderer(RenderSettings& renderSettings, IRenderData* pData) :
     _renditionBlinker = RegisterTimer("blink rendition", [](Renderer& renderer, TimerHandle) {
         renderer._renderSettings.ToggleBlinkRendition();
         renderer.TriggerRedrawAll();
+    });
+    _committedCompositionTimeout = RegisterTimer("committed composition timeout", [](Renderer& renderer, TimerHandle) {
+        renderer._releaseCommittedComposition();
     });
 }
 
@@ -461,6 +466,8 @@ try
         _CheckViewportAndScroll();
 
         _scheduleRenditionBlink();
+
+        _releaseCommittedCompositionIfEchoed();
 
         // Add the previous cursor / composition to the dirty rect.
         _invalidateCurrentCursor();
@@ -1724,6 +1731,77 @@ void Renderer::_invalidateCurrentCursor() const
         {
             LOG_IF_FAILED(pEngine->InvalidateCursor(&rect));
         }
+    }
+}
+
+// Updates the TSF composition preview. The caller must hold the console lock.
+//
+// Committed text is sent to the application and only shows up in the text buffer once it has been echoed back.
+// If we removed it from the preview right away, any frame drawn in the meantime would show neither the preview nor
+// the final text, and the cursor would visibly jump back to the start of the composition. So, we continue drawing
+// committed text in front of the active composition until the cursor moves (= the echo arrived) or we time out.
+//
+// Arguments:
+// - committed: Text that the IME is done with and that's about to be sent to the application.
+// - active: The remaining, still active composition, if any.
+void Renderer::UpdateComposition(std::wstring_view committed, Composition active)
+{
+    // If the previously committed text has been echoed already, we must not carry it over.
+    _releaseCommittedCompositionIfEchoed();
+
+    auto& comp = _pData->tsfPreview;
+    std::wstring held{ comp.text, 0, comp.committedLen };
+
+    // Text that wasn't previewed can't flicker. Control characters can't be previewed.
+    if (!committed.empty() &&
+        !comp.text.empty() &&
+        std::ranges::none_of(committed, [](const wchar_t ch) { return ch < L' ' || (ch >= 0x7f && ch < 0xa0); }))
+    {
+        held.append(committed);
+
+        const auto& buffer = _pData->GetTextBuffer();
+        _committedCompositionBuffer = &buffer;
+        _committedCompositionCursor = buffer.GetCursor().GetPosition();
+        StartTimer(_committedCompositionTimeout, committedCompositionTimeout);
+    }
+
+    if (!held.empty())
+    {
+        active.committedLen = held.size();
+        active.cursorPos += held.size();
+        active.attributes.insert(active.attributes.begin(), CompositionRange{ held.size(), TextAttribute{} });
+        active.text.insert(0, held);
+    }
+
+    comp = std::move(active);
+    NotifyPaintFrame();
+}
+
+// Stop drawing the committed text, but retain the active composition.
+void Renderer::_releaseCommittedComposition()
+{
+    StopTimer(_committedCompositionTimeout);
+
+    auto& comp = _pData->tsfPreview;
+    if (const auto len = std::exchange(comp.committedLen, 0))
+    {
+        comp.text.erase(0, len);
+        comp.attributes.erase(comp.attributes.begin());
+        comp.cursorPos -= len;
+    }
+}
+
+void Renderer::_releaseCommittedCompositionIfEchoed()
+{
+    if (_pData->tsfPreview.committedLen == 0)
+    {
+        return;
+    }
+
+    const auto& buffer = _pData->GetTextBuffer();
+    if (&buffer != _committedCompositionBuffer || buffer.GetCursor().GetPosition() != _committedCompositionCursor)
+    {
+        _releaseCommittedComposition();
     }
 }
 
