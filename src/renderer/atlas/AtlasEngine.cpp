@@ -988,6 +988,9 @@ void AtlasEngine::_mapCharacters(const wchar_t* text, const u32 textLength, u32*
 {
     TextAnalysisSource analysisSource{ _p.userLocaleName.c_str(), text, textLength };
     const auto& textFormatAxis = _api.textFormatAxes[static_cast<size_t>(_api.attributes)];
+    // DirectWrite always prefers the base family over any fallback mappings. If the user specified a dedicated
+    // CJK font we have to omit it, as the primary font would otherwise win if it contains CJK glyphs as well.
+    const auto baseFamilyName = _p.s->font->fontFallbackIncludesPrimary ? nullptr : _p.s->font->fontName.c_str();
 
     // We don't read from scale anyways.
 #pragma warning(suppress : 26494) // Variable 'scale' is uninitialized. Always initialize an object (type.5).
@@ -1000,7 +1003,7 @@ void AtlasEngine::_mapCharacters(const wchar_t* text, const u32 textLength, u32*
             /* textPosition       */ 0,
             /* textLength         */ textLength,
             /* baseFontCollection */ _p.s->font->fontCollection.get(),
-            /* baseFamilyName     */ _p.s->font->fontName.c_str(),
+            /* baseFamilyName     */ baseFamilyName,
             /* fontAxisValues     */ textFormatAxis.data(),
             /* fontAxisValueCount */ gsl::narrow_cast<u32>(textFormatAxis.size()),
             /* mappedLength       */ mappedLength,
@@ -1018,7 +1021,7 @@ void AtlasEngine::_mapCharacters(const wchar_t* text, const u32 textLength, u32*
             /* textPosition       */ 0,
             /* textLength         */ textLength,
             /* baseFontCollection */ _p.s->font->fontCollection.get(),
-            /* baseFamilyName     */ _p.s->font->fontName.c_str(),
+            /* baseFamilyName     */ baseFamilyName,
             /* baseWeight         */ baseWeight,
             /* baseStyle          */ baseStyle,
             /* baseStretch        */ DWRITE_FONT_STRETCH_NORMAL,

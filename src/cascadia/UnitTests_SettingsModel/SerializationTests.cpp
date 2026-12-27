@@ -168,6 +168,7 @@ namespace SettingsModelUnitTests
 
                 "font": {
                     "face": "Cascadia Mono",
+                    "cjkFace": "Microsoft YaHei, SimSun",
                     "size": 12,
                     "weight": "normal"
                 },

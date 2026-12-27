@@ -638,11 +638,7 @@ void AtlasEngine::_resolveFontMetrics(const FontInfoDesired& fontInfoDesired, Fo
     wil::com_ptr<IDWriteFontFamily> primaryFontFamily;
     wil::com_ptr<IDWriteFontFallbackBuilder> fontFallbackBuilder;
 
-    // Resolves a comma-separated font list similar to CSS' font-family property. The first font in the list
-    // that can be resolved successfully will be the primary font which dictates the cell size among others.
-    // All remaining fonts are "secondary" fonts used for font fallback.
-    til::iterate_font_families(faceName, [&](std::wstring&& fontName) {
-        u32 index = 0;
+    const auto findFamily = [&](const std::wstring& fontName, u32& index) {
         BOOL exists = false;
         THROW_IF_FAILED(fontCollection->FindFamilyName(fontName.c_str(), &index, &exists));
 
@@ -663,6 +659,61 @@ void AtlasEngine::_resolveFontMetrics(const FontInfoDesired& fontInfoDesired, Fo
                 missingFontNames.append(L", ");
             }
             missingFontNames.append(fontName);
+        }
+
+        return exists != FALSE;
+    };
+    const auto addFallback = [&](const std::wstring& fontName, std::span<const DWRITE_UNICODE_RANGE> ranges) {
+        if (!fontFallbackBuilder)
+        {
+            THROW_IF_FAILED(_p.dwriteFactory->CreateFontFallbackBuilder(fontFallbackBuilder.addressof()));
+        }
+
+        auto fontNamePtr = fontName.c_str();
+        THROW_IF_FAILED(fontFallbackBuilder->AddMapping(
+            /* ranges                 */ ranges.data(),
+            /* rangesCount            */ gsl::narrow_cast<UINT32>(ranges.size()),
+            /* targetFamilyNames      */ &fontNamePtr,
+            /* targetFamilyNamesCount */ 1,
+            /* fontCollection         */ fontCollection.get(),
+            /* localeName             */ nullptr,
+            /* baseFamilyName         */ nullptr,
+            /* scale                  */ 1.0f));
+    };
+
+    static constexpr DWRITE_UNICODE_RANGE fullRange[]{ { 0, 0x10FFFF } };
+    static constexpr DWRITE_UNICODE_RANGE cjkRanges[]{
+        { 0x1100, 0x11FF }, // Hangul Jamo
+        { 0x2E80, 0x9FFF }, // Radicals, CJK punctuation, Kana, Bopomofo, Hangul Compatibility Jamo, Unified Ideographs
+        { 0xA960, 0xA97F }, // Hangul Jamo Extended-A
+        { 0xAC00, 0xD7FF }, // Hangul Syllables, Hangul Jamo Extended-B
+        { 0xF900, 0xFAFF }, // CJK Compatibility Ideographs
+        { 0xFE10, 0xFE1F }, // Vertical Forms
+        { 0xFE30, 0xFE4F }, // CJK Compatibility Forms
+        { 0xFF00, 0xFFEF }, // Halfwidth and Fullwidth Forms
+        { 0x1AFF0, 0x1B16F }, // Kana Extended-B, Kana Supplement, Kana Extended-A, Small Kana Extension
+        { 0x20000, 0x3FFFF }, // Supplementary & Tertiary Ideographic Plane
+    };
+
+    // The dedicated CJK fonts only affect CJK characters. DirectWrite uses the first
+    // matching mapping, so they need to be added before any of the regular fonts.
+    auto fontFallbackIncludesPrimary = false;
+    til::iterate_font_families(fontInfoDesired.GetCjkFaceName(), [&](std::wstring&& fontName) {
+        u32 index = 0;
+        if (findFamily(fontName, index))
+        {
+            addFallback(fontName, cjkRanges);
+            fontFallbackIncludesPrimary = true;
+        }
+    });
+
+    // Resolves a comma-separated font list similar to CSS' font-family property. The first font in the list
+    // that can be resolved successfully will be the primary font which dictates the cell size among others.
+    // All remaining fonts are "secondary" fonts used for font fallback.
+    til::iterate_font_families(faceName, [&](std::wstring&& fontName) {
+        u32 index = 0;
+        if (!findFamily(fontName, index))
+        {
             return;
         }
 
@@ -670,25 +721,14 @@ void AtlasEngine::_resolveFontMetrics(const FontInfoDesired& fontInfoDesired, Fo
         {
             primaryFontName = std::move(fontName);
             THROW_IF_FAILED(fontCollection->GetFontFamily(index, primaryFontFamily.addressof()));
+            if (fontFallbackIncludesPrimary)
+            {
+                addFallback(primaryFontName, fullRange);
+            }
         }
         else
         {
-            if (!fontFallbackBuilder)
-            {
-                THROW_IF_FAILED(_p.dwriteFactory->CreateFontFallbackBuilder(fontFallbackBuilder.addressof()));
-            }
-
-            static constexpr DWRITE_UNICODE_RANGE fullRange{ 0, 0x10FFFF };
-            auto fontNamePtr = fontName.c_str();
-            THROW_IF_FAILED(fontFallbackBuilder->AddMapping(
-                /* ranges                 */ &fullRange,
-                /* rangesCount            */ 1,
-                /* targetFamilyNames      */ &fontNamePtr,
-                /* targetFamilyNamesCount */ 1,
-                /* fontCollection         */ fontCollection.get(),
-                /* localeName             */ nullptr,
-                /* baseFamilyName         */ nullptr,
-                /* scale                  */ 1.0f));
+            addFallback(fontName, fullRange);
         }
     });
 
@@ -708,6 +748,10 @@ void AtlasEngine::_resolveFontMetrics(const FontInfoDesired& fontInfoDesired, Fo
         THROW_HR_IF(DWRITE_E_NOFONT, !exists);
 
         THROW_IF_FAILED(fontCollection->GetFontFamily(index, primaryFontFamily.addressof()));
+        if (fontFallbackIncludesPrimary)
+        {
+            addFallback(primaryFontName, fullRange);
+        }
     }
 
     auto fontFallback = _api.systemFontFallback;
@@ -885,6 +929,7 @@ void AtlasEngine::_resolveFontMetrics(const FontInfoDesired& fontInfoDesired, Fo
         fontMetrics->fontFallback = std::move(fontFallback);
         fontMetrics->fontFallback.try_query_to(fontMetrics->fontFallback1.put());
         fontMetrics->fontName = std::move(primaryFontName);
+        fontMetrics->fontFallbackIncludesPrimary = fontFallbackIncludesPrimary;
         fontMetrics->fontSize = fontSizeInPx;
         fontMetrics->cellSize = { cellWidth, cellHeight };
         fontMetrics->fontWeight = fontWeightU16;

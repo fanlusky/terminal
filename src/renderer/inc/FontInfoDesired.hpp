@@ -23,12 +23,14 @@ Author(s):
 
 struct FontInfoDesired : FontInfoBase
 {
+    const std::wstring& GetCjkFaceName() const noexcept;
     const CSSLengthPercentage& GetCellWidth() const noexcept;
     const CSSLengthPercentage& GetCellHeight() const noexcept;
     float GetFontSizeInPt() const noexcept;
     bool GetEnableBuiltinGlyphs() const noexcept;
     bool GetEnableColorGlyphs() const noexcept;
 
+    void SetCjkFaceName(std::wstring faceName) noexcept;
     void SetCellWidth(CSSLengthPercentage cellWidth) noexcept;
     void SetCellHeight(CSSLengthPercentage cellHeight) noexcept;
     void SetFontSizeInPt(float fontSizeInPt) noexcept;
@@ -41,6 +43,7 @@ struct FontInfoDesired : FontInfoBase
     bool IsDefaultRasterFont() const noexcept;
 
 private:
+    std::wstring _cjkFaceName;
     CSSLengthPercentage _cellWidth;
     CSSLengthPercentage _cellHeight;
     float _fontSizeInPt = 0;

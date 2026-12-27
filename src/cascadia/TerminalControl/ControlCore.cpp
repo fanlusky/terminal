@@ -1030,6 +1030,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
             _cellWidth = CSSLengthPercentage::FromString(_settings.CellWidth().c_str());
             _cellHeight = CSSLengthPercentage::FromString(_settings.CellHeight().c_str());
             _desiredFont.SetFaceName(std::wstring{ std::wstring_view{ _settings.FontFace() } });
+            _desiredFont.SetCjkFaceName(std::wstring{ std::wstring_view{ _settings.CjkFontFace() } });
             _desiredFont.SetWeight(_settings.FontWeight().Weight);
             _desiredFont.SetCodePage(CP_UTF8);
             _desiredFont.SetCellWidth(_cellWidth);

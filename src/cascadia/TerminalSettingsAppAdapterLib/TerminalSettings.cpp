@@ -310,6 +310,7 @@ namespace winrt::Microsoft::Terminal::Settings
 
         const auto fontInfo = profile.FontInfo();
         _FontFace = fontInfo.FontFace();
+        _CjkFontFace = fontInfo.CjkFontFace();
         _FontSize = fontInfo.FontSize();
         _FontWeight = fontInfo.FontWeight();
         _FontFeatures = fontInfo.FontFeatures();

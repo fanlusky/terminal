@@ -360,6 +360,20 @@
                     </local:SettingsCard>
                 </StackPanel>
 
+                <!--  CJK Font Face  -->
+                <local:SettingsCard x:Name="CjkFontFace"
+                                    x:Uid="Profile_CjkFontFace"
+                                    Margin="0,2,0,0"
+                                    Style="{StaticResource ExpanderAlignedSettingsCardStyle}">
+                    <StackPanel Style="{StaticResource SettingControlStackStyle}">
+                        <TextBox x:Uid="Profile_CjkFontFaceBox"
+                                 Style="{StaticResource TextBoxSettingStyle}"
+                                 Text="{x:Bind Appearance.CjkFontFace, Mode=TwoWay}" />
+                        <local:SettingResetButton SettingName="CjkFontFace"
+                                                  Target="{x:Bind Appearance}" />
+                    </StackPanel>
+                </local:SettingsCard>
+
                 <!--  Font Size  -->
                 <local:SettingsExpander x:Name="FontSize"
                                         x:Uid="Profile_FontSize"
