@@ -42,6 +42,7 @@ namespace Microsoft.Terminal.Control
         ScrollbarState ScrollState { get; };
 
         String FontFace { get; };
+        String CjkFontFace { get; };
         Single FontSize { get; };
         Windows.UI.Text.FontWeight FontWeight { get; };
         String Padding { get; };

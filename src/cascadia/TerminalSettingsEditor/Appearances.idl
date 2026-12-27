@@ -73,6 +73,7 @@ namespace Microsoft.Terminal.Settings.Editor
         Object FontFeaturesOverrideSource { get; };
 
         OBSERVABLE_PROJECTED_APPEARANCE_SETTING(String, FontFace);
+        OBSERVABLE_PROJECTED_APPEARANCE_SETTING(String, CjkFontFace);
         OBSERVABLE_PROJECTED_APPEARANCE_SETTING(Single, FontSize);
         Boolean ConhostFontSize;
         String FontSizeDescription { get; };

@@ -352,6 +352,8 @@ namespace Microsoft::Console::Render::Atlas
         wil::com_ptr<IDWriteFontFallback> fontFallback;
         wil::com_ptr<IDWriteFontFallback1> fontFallback1; // optional, might be nullptr
         std::wstring fontName;
+        // If true, fontFallback already contains a mapping for fontName, and it must not be used as the base family.
+        bool fontFallbackIncludesPrimary = false;
         std::vector<DWRITE_FONT_FEATURE> fontFeatures;
         std::vector<DWRITE_FONT_AXIS_VALUE> fontAxisValues;
         f32 fontSize = 0;
