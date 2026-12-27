@@ -210,9 +210,7 @@ void Implementation::Unfocus(IDataProvider* provider)
 
         if (!renderData->tsfPreview.text.empty())
         {
-            auto& comp = renderData->tsfPreview;
-            comp.text.clear();
-            comp.attributes.clear();
+            renderData->tsfPreview = {};
             renderer->NotifyPaintFrame();
         }
     }
@@ -731,12 +729,13 @@ void Implementation::_doCompositionUpdate(TfEditCookie ec)
                 renderData->UnlockConsole();
             });
 
-            auto& comp = renderData->tsfPreview;
+            Render::Composition comp;
             comp.text = std::move(activeComposition);
             comp.attributes = std::move(activeCompositionRanges);
             // The code block above that calculates the `cursorPos` will clamp it to a positive number.
             comp.cursorPos = static_cast<size_t>(cursorPos);
-            renderer->NotifyPaintFrame();
+            // This must happen before HandleOutput(), because it needs to know the cursor position before the echo.
+            renderer->UpdateComposition(finalizedString, std::move(comp));
         }
 
         if (!finalizedString.empty())
