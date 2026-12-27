@@ -1006,6 +1006,17 @@
   <data name="Profile_FontFace.Description" xml:space="preserve">
     <value>You can use multiple fonts by separating them with an ASCII comma.</value>
   </data>
+  <data name="Profile_CjkFontFace.Header" xml:space="preserve">
+    <value>CJK font family</value>
+    <comment>Header for a control to select the font for Chinese, Japanese and Korean text in the app.</comment>
+  </data>
+  <data name="Profile_CjkFontFaceBox.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>CJK font family</value>
+    <comment>Name for a control to select the font for Chinese, Japanese and Korean text in the app.</comment>
+  </data>
+  <data name="Profile_CjkFontFace.Description" xml:space="preserve">
+    <value>Used for Chinese, Japanese and Korean characters only. Leave empty to choose a font automatically.</value>
+  </data>
   <data name="Profile_FontSize.Header" xml:space="preserve">
     <value>Font size</value>
     <comment>Header for a control to determine the size of the text in the app.</comment>

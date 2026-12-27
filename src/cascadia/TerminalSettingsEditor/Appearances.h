@@ -176,6 +176,7 @@ namespace winrt::Microsoft::Terminal::Settings::Editor::implementation
     CUSTOM(FontSize)                                                       \
     CUSTOM(LineHeight)                                                     \
     CUSTOM(CellWidth)                                                      \
+    PROJECTED(_appearance.SourceProfile().FontInfo(), CjkFontFace)         \
     PROJECTED(_appearance.SourceProfile().FontInfo(), FontWeight)          \
     PROJECTED(_appearance.SourceProfile().FontInfo(), EnableBuiltinGlyphs) \
     PROJECTED(_appearance.SourceProfile().FontInfo(), EnableColorGlyphs)   \

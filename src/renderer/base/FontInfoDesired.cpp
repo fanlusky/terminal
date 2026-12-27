@@ -5,6 +5,11 @@
 
 #include "../inc/FontInfoDesired.hpp"
 
+const std::wstring& FontInfoDesired::GetCjkFaceName() const noexcept
+{
+    return _cjkFaceName;
+}
+
 const CSSLengthPercentage& FontInfoDesired::GetCellWidth() const noexcept
 {
     return _cellWidth;
@@ -28,6 +33,11 @@ bool FontInfoDesired::GetEnableBuiltinGlyphs() const noexcept
 bool FontInfoDesired::GetEnableColorGlyphs() const noexcept
 {
     return _colorGlyphs;
+}
+
+void FontInfoDesired::SetCjkFaceName(std::wstring faceName) noexcept
+{
+    _cjkFaceName = std::move(faceName);
 }
 
 void FontInfoDesired::SetCellWidth(CSSLengthPercentage cellWidth) noexcept

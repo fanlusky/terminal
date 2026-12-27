@@ -328,6 +328,11 @@
           "description": "Name of the font face used in the profile.",
           "type": "string"
         },
+        "cjkFace": {
+          "default": "",
+          "description": "Name of the font face used for Chinese, Japanese and Korean characters. Takes precedence over \"face\" for these characters, but does not affect the cell size. Multiple fonts can be separated with commas. If empty, a font is chosen automatically.",
+          "type": "string"
+        },
         "size": {
           "default": 12,
           "description": "Size of the font in points. To achieve font sizing in the style of the Windows Console set this to 0 and cellHeight to e.g. \"16px\".",
